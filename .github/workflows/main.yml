@@ -30,7 +30,7 @@ jobs:
         run: |
           export THEOS="$HOME/theos"
           python3 rootless/patch_rootless.py
-          gmake clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless \
+          gmake clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless \ TARGET=iphone:clang:16.5:15.0
             ADDITIONAL_CFLAGS="-Wno-deprecated-declarations -Wno-error"
           ls -la packages
           dpkg-deb -I packages/*.deb
