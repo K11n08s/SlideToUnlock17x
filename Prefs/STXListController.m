@@ -1,4 +1,6 @@
 #import "STXListController.h"
+#import <rootless.h>
+#import <spawn.h>
 
 static NSString *const kSTXPrefsDomain = @"com.stu17x.prefs";
 static CFStringRef const kSTXNotifyPrefsChanged = CFSTR("com.stu17x/prefsChanged");
@@ -112,7 +114,13 @@ static UIColor *STXColorFromHex(NSString *hex) {
 }
 
 - (void)respring:(PSSpecifier *)specifier {
+    // Ask the tweak inside SpringBoard to restart it, and also kill it directly in case the tweak is off.
     STXPostDarwinNotification(kSTXNotifyRespring);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        pid_t pid;
+        const char *args[] = {"killall", "-9", "SpringBoard", NULL};
+        posix_spawn(&pid, ROOT_PATH("/usr/bin/killall"), NULL, NULL, (char *const *)args, NULL);
+    });
 }
 
 - (void)resetSettings:(PSSpecifier *)specifier {
