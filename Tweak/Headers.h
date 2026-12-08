@@ -132,6 +132,9 @@
 @interface NCNotificationListSectionRevealHintView : UIView
 @end
 
+@interface NCNotificationListCountIndicatorView : UIView
+@end
+
 @interface NCToggleControlPair : UIView
 @end
 

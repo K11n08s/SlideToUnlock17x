@@ -9,6 +9,7 @@
 #import <notify.h>
 #import <objc/runtime.h>
 #import <dlfcn.h>
+#import <objc/message.h>
 #import <AudioToolbox/AudioServices.h>
 #import "Headers.h"
 
@@ -159,7 +160,8 @@ static BOOL STXUIntegerIvar(id object, const char *name, NSUInteger *outValue) {
 static void STXHidePlatterMaterials(UIView *view, NSInteger depth) {
     if (depth > 4) return;
     for (UIView *subview in view.subviews) {
-        if ([NSStringFromClass([subview class]) containsString:@"MaterialView"]) {
+        NSString *className = NSStringFromClass([subview class]);
+        if ([className containsString:@"MaterialView"] || [className containsString:@"ShadowView"]) {
             subview.alpha = 0.0;
         } else {
             STXHidePlatterMaterials(subview, depth + 1);
@@ -167,15 +169,27 @@ static void STXHidePlatterMaterials(UIView *view, NSInteger depth) {
     }
 }
 
-// True when the view is really on screen, not just alive in a hidden list.
+// True when the view is really visible: not hidden or transparent anywhere up the
+// hierarchy and not clipped away by a container. iOS 16+ keeps notification views
+// alive while it shows only "N Notifications".
 static BOOL STXViewIsOnScreen(UIView *view) {
-    if (!view.window || view.hidden || view.alpha < 0.01) return NO;
-    for (UIView *parent = view.superview; parent; parent = parent.superview) {
-        if (parent.hidden || parent.alpha < 0.01) return NO;
+    UIWindow *window = view.window;
+    if (!window) return NO;
+    CGRect visible = [view convertRect:view.bounds toView:nil];
+    CGFloat opacity = 1.0;
+    for (UIView *current = view; current && current != window; current = current.superview) {
+        if (current.hidden) return NO;
+        opacity *= current.alpha;
+        if (current != view && (current.clipsToBounds || current.layer.masksToBounds || current.layer.mask)) {
+            visible = CGRectIntersection(visible, [current convertRect:current.bounds toView:nil]);
+        }
     }
-    CGRect frameInWindow = [view convertRect:view.bounds toView:nil];
-    return CGRectIntersectsRect(frameInWindow, view.window.bounds) && frameInWindow.size.height > 1.0;
+    visible = CGRectIntersection(visible, window.bounds);
+    return opacity > 0.05 && !CGRectIsNull(visible) && visible.size.height > 8.0 && visible.size.width > 8.0;
 }
+
+// In the "Count" display style iOS collapses the list into a "4 Notifications" pill.
+static __weak UIView *notificationCountIndicator;
 
 static UIViewController *STXOwningController(UIView *view) {
     return [view respondsToSelector:@selector(_viewControllerForAncestor)] ? [view _viewControllerForAncestor] : nil;
@@ -253,8 +267,11 @@ static void STXRefreshNotificationBackdrop(void) {
         if (!controller.stxNotificationBackdrop) return;
 
         BOOL hasNotifications = NO;
-        for (UIView *view in visibleNotificationViews) {
-            if (STXViewIsOnScreen(view)) { hasNotifications = YES; break; }
+        UIView *countIndicator = notificationCountIndicator;
+        if (!(countIndicator && STXViewIsOnScreen(countIndicator))) {
+            for (UIView *view in visibleNotificationViews) {
+                if (STXViewIsOnScreen(view)) { hasNotifications = YES; break; }
+            }
         }
 
         if (notificationsVisible != hasNotifications) {
@@ -582,10 +599,17 @@ static void STXTestBanner(CFNotificationCenterRef center, void *observer, CFStri
         return;
     }
 
-    // iOS 9 notifications: no platter, thin separator line underneath.
+    // iOS 9 notifications: no platter, no shadow, thin separator line underneath.
     STXHidePlatterMaterials(self, 0);
+    self.layer.shadowOpacity = 0.0;
 
-    if (separatorsEnabled) {
+    // Cards peeking out behind the top card of a stack are drawn narrower.
+    // iOS 9 had no stacks, so they get no separator.
+    CGFloat widthInWindow = [self convertRect:self.bounds toView:nil].size.width;
+    CGFloat windowWidth = self.window ? self.window.bounds.size.width : UIScreen.mainScreen.bounds.size.width;
+    BOOL isStackedBehind = widthInWindow < windowWidth * 0.88;
+
+    if (separatorsEnabled && !isStackedBehind) {
         if (!self.stxSeparator) {
             self.stxSeparator = [[UIView alloc] init];
             self.stxSeparator.userInteractionEnabled = NO;
@@ -615,6 +639,18 @@ static void STXTestBanner(CFNotificationCenterRef center, void *observer, CFStri
     STXRefreshNotificationBackdrop();
 }
 
+%end
+
+%hook NCNotificationListCountIndicatorView
+- (void)didMoveToWindow {
+    %orig;
+    notificationCountIndicator = self;
+    STXRefreshNotificationBackdrop();
+}
+- (void)setAlpha:(CGFloat)alpha {
+    %orig;
+    STXRefreshNotificationBackdrop();
+}
 %end
 
 // Blur behind the notification list, like iOS 9.
@@ -983,8 +1019,22 @@ static void STXDisplayStatusChanged(CFNotificationCenterRef center, void *observ
 }
 
 static void STXRespring(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef userInfo) {
-    SpringBoard *springBoard = (SpringBoard *)[UIApplication sharedApplication];
-    if ([springBoard respondsToSelector:@selector(_relaunchSpringBoardNow)]) [springBoard _relaunchSpringBoardNow];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        SpringBoard *springBoard = (SpringBoard *)[UIApplication sharedApplication];
+        if ([springBoard respondsToSelector:@selector(_relaunchSpringBoardNow)]) {
+            [springBoard _relaunchSpringBoardNow];
+            return;
+        }
+        Class serviceClass = NSClassFromString(@"FBSystemService");
+        id service = [serviceClass respondsToSelector:@selector(sharedInstance)]
+            ? ((id (*)(id, SEL))objc_msgSend)(serviceClass, @selector(sharedInstance)) : nil;
+        SEL relaunch = NSSelectorFromString(@"exitAndRelaunch:");
+        if ([service respondsToSelector:relaunch]) {
+            ((void (*)(id, SEL, BOOL))objc_msgSend)(service, relaunch, YES);
+        } else {
+            exit(0);
+        }
+    });
 }
 
 %ctor {
