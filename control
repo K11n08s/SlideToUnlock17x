@@ -1,0 +1,9 @@
+Package: com.stu17x.slidetounlock17x
+Name: SlideToUnlock17x
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: iOS 9 style lock screen for iOS 15-17: slide to unlock, iOS 9 notifications and banners, lock sound and an optional iOS 9 music player.
+Maintainer: SlideToUnlock17x
+Author: SlideToUnlock17x
+Section: Tweaks
+Depends: mobilesubstrate, preferenceloader, firmware (>= 15.0)

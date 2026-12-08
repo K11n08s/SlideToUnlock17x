@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Experimental on iOS 17. Replaces the stock lock screen player with the iOS 9 layout. Needs a respring.</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.stu17x/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.stu17x.prefs</string>
+			<key>key</key>
+			<string>musicEnabled</string>
+			<key>label</key>
+			<string>Enable iOS 9 Music Player</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Hide Elements</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.stu17x/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.stu17x.prefs</string>
+			<key>key</key>
+			<string>musicHideProgressBar</string>
+			<key>label</key>
+			<string>Hide Progress Bar</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.stu17x/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.stu17x.prefs</string>
+			<key>key</key>
+			<string>musicHideControls</string>
+			<key>label</key>
+			<string>Hide Control Buttons</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.stu17x/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.stu17x.prefs</string>
+			<key>key</key>
+			<string>musicHideVolumeSlider</string>
+			<key>label</key>
+			<string>Hide Volume Slider</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.stu17x/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.stu17x.prefs</string>
+			<key>key</key>
+			<string>musicHideArtwork</string>
+			<key>label</key>
+			<string>Hide Artwork</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.stu17x/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.stu17x.prefs</string>
+			<key>key</key>
+			<string>musicHideSongTitle</string>
+			<key>label</key>
+			<string>Hide Song Title</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.stu17x/prefsChanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.stu17x.prefs</string>
+			<key>key</key>
+			<string>musicHideArtist</string>
+			<key>label</key>
+			<string>Hide Artist</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Music Player</string>
+</dict>
+</plist>
