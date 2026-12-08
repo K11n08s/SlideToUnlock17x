@@ -1,0 +1,32 @@
+name: Build SlideToUnlock17x
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Theos
+        run: |
+          brew install make ldid xz dpkg
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git /tmp/sdks
+          cd /tmp/sdks && git sparse-checkout set iPhoneOS16.5.sdk
+          mv iPhoneOS16.5.sdk "$HOME/theos/sdks/"
+
+      - name: Build package
+        run: |
+          export THEOS="$HOME/theos"
+          gmake clean package FINALPACKAGE=1
+          dpkg-deb -I packages/*.deb
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlideToUnlock17x-deb
+          path: packages/*.deb
