@@ -3,8 +3,8 @@
 // Proportions measured from iOS 9 / original screenshots on a 375 pt wide screen.
 static const CGFloat kReferenceScreenWidth = 375.0;
 static const CGFloat kBaseTextAlpha = 0.65;    // resting text opacity
-static const CGFloat kChevronHeightRatio = 0.95; // chevron point size relative to font size
-static const CGFloat kChevronGapRatio = 0.5;     // gap between chevron and text relative to font size
+static const CGFloat kChevronHeightRatio = 0.8;  // chevron point size relative to font size
+static const CGFloat kChevronGapRatio = 0.35;    // gap between chevron and text relative to font size
 static const CFTimeInterval kGlintDuration = 2.6;
 static NSString *const kGlintAnimationKey = @"stxGlint";
 
@@ -68,9 +68,8 @@ static NSString *const kGlintAnimationKey = @"stxGlint";
 
 - (UIImage *)chevronImageForFontSize:(CGFloat)size {
     UIImageSymbolConfiguration *config =
-        [UIImageSymbolConfiguration configurationWithPointSize:size * kChevronHeightRatio weight:UIImageSymbolWeightLight];
-    UIImage *image = [UIImage systemImageNamed:@"chevron.compact.right" withConfiguration:config];
-    if (!image) image = [UIImage systemImageNamed:@"chevron.right" withConfiguration:config];
+        [UIImageSymbolConfiguration configurationWithPointSize:size * kChevronHeightRatio weight:UIImageSymbolWeightRegular];
+    UIImage *image = [UIImage systemImageNamed:@"chevron.right" withConfiguration:config];
     return [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 

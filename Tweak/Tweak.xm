@@ -154,6 +154,29 @@ static BOOL STXUIntegerIvar(id object, const char *name, NSUInteger *outValue) {
     return YES;
 }
 
+// Hides the frosted platter of a notification without touching its content.
+// On iOS 15-17 the platter is drawn by MTMaterialView instances.
+static void STXHidePlatterMaterials(UIView *view, NSInteger depth) {
+    if (depth > 4) return;
+    for (UIView *subview in view.subviews) {
+        if ([NSStringFromClass([subview class]) containsString:@"MaterialView"]) {
+            subview.alpha = 0.0;
+        } else {
+            STXHidePlatterMaterials(subview, depth + 1);
+        }
+    }
+}
+
+// True when the view is really on screen, not just alive in a hidden list.
+static BOOL STXViewIsOnScreen(UIView *view) {
+    if (!view.window || view.hidden || view.alpha < 0.01) return NO;
+    for (UIView *parent = view.superview; parent; parent = parent.superview) {
+        if (parent.hidden || parent.alpha < 0.01) return NO;
+    }
+    CGRect frameInWindow = [view convertRect:view.bounds toView:nil];
+    return CGRectIntersectsRect(frameInWindow, view.window.bounds) && frameInWindow.size.height > 1.0;
+}
+
 static UIViewController *STXOwningController(UIView *view) {
     return [view respondsToSelector:@selector(_viewControllerForAncestor)] ? [view _viewControllerForAncestor] : nil;
 }
@@ -231,7 +254,7 @@ static void STXRefreshNotificationBackdrop(void) {
 
         BOOL hasNotifications = NO;
         for (UIView *view in visibleNotificationViews) {
-            if (view.window && !view.hidden) { hasNotifications = YES; break; }
+            if (STXViewIsOnScreen(view)) { hasNotifications = YES; break; }
         }
 
         if (notificationsVisible != hasNotifications) {
@@ -547,9 +570,8 @@ static void STXTestBanner(CFNotificationCenterRef center, void *observer, CFStri
     id delegate = STXDelegateOf(STXOwningController(self));
     Class bannerClass = NSClassFromString(@"SBNotificationBannerDestination");
     BOOL isBanner = bannerClass && [delegate isKindOfClass:bannerClass];
-    UIView *platter = [self respondsToSelector:@selector(backgroundView)] ? self.backgroundView : nil;
-
     if (isBanner) {
+        UIView *platter = [self respondsToSelector:@selector(backgroundView)] ? self.backgroundView : nil;
         // iOS 9 banners have square corners.
         if (bannersEnabled && platter) {
             platter.layer.cornerRadius = 0.0;
@@ -561,7 +583,7 @@ static void STXTestBanner(CFNotificationCenterRef center, void *observer, CFStri
     }
 
     // iOS 9 notifications: no platter, thin separator line underneath.
-    platter.hidden = YES;
+    STXHidePlatterMaterials(self, 0);
 
     if (separatorsEnabled) {
         if (!self.stxSeparator) {
@@ -584,6 +606,11 @@ static void STXTestBanner(CFNotificationCenterRef center, void *observer, CFStri
 }
 
 - (void)didMoveToWindow {
+    %orig;
+    STXRefreshNotificationBackdrop();
+}
+
+- (void)setAlpha:(CGFloat)alpha {
     %orig;
     STXRefreshNotificationBackdrop();
 }
@@ -631,22 +658,6 @@ static void STXTestBanner(CFNotificationCenterRef center, void *observer, CFStri
 - (void)_configureBackgroundViewIfNecessary {
     %orig;
     if ([self respondsToSelector:@selector(backgroundView)]) self.backgroundView.alpha = 0.0;
-}
-%end
-
-// Without platters, stacked notifications overlap. Show only the top one of a stack.
-%hook NCNotificationListView
-- (void)setSubviewPerformingGroupingAnimation:(BOOL)performing {
-    %orig;
-    if (groupingDisabled || ![self respondsToSelector:@selector(visibleViews)]) return;
-    NSDictionary *visibleViews = [self.visibleViews copy];
-    if (![visibleViews isKindOfClass:[NSDictionary class]]) return;
-    BOOL collapsed = [self respondsToSelector:@selector(isGrouped)] && self.grouped && visibleViews.count >= 2;
-    for (NSNumber *index in visibleViews) {
-        UIView *view = visibleViews[index];
-        if (![view isKindOfClass:[UIView class]]) continue;
-        view.hidden = collapsed && index.integerValue != 0;
-    }
 }
 %end
 
